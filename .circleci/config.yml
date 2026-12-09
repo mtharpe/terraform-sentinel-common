@@ -23,7 +23,10 @@ jobs:
             sentinel version
       - run:
           name: Run Sentinel policy unit tests
-          command: sentinel test -verbose
+          command: |
+            set -euo pipefail
+            ln -sfn "$PWD/common-functions" ../common-functions
+            sentinel test -verbose
 
 workflows:
   validate:
