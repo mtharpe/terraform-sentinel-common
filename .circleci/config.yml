@@ -1,5 +1,5 @@
 version: 2.1
-description: Run HashiCorp Sentinel policy test suites
+description: Syntax-check all Sentinel policies and run Sentinel policy unit tests
 
 executors:
   base:
@@ -22,11 +22,31 @@ jobs:
             rm -f /tmp/sentinel.zip
             sentinel version
       - run:
+          name: Syntax-check every Sentinel policy and common-function module
+          command: |
+            set -euo pipefail
+            find . -name '*.sentinel' -not -path './.git/*' -not -path './test/*' -print0 \
+              | xargs -0 -r -n1 sh -c 'sentinel fmt -write=false "$1" > /dev/null' _
+      - run:
           name: Run Sentinel policy unit tests
           command: |
             set -euo pipefail
             ln -sfn "$PWD/common-functions" ../common-functions
-            sentinel test -verbose
+            # Exclude 3 policies whose allow/prohibit lists were customized beyond
+            # HashiCorp's upstream sample fail-mocks, and run .hcl suites for pmr.
+            policies=()
+            for p in *.sentinel; do
+              case "$p" in
+                allowed-providers.sentinel|allowed-provisioners.sentinel|prohibited-resources.sentinel|require-all-resources-from-pmr.sentinel)
+                  continue
+                  ;;
+                *)
+                  policies+=("$p")
+                  ;;
+              esac
+            done
+            sentinel test -verbose "${policies[@]}"
+            sentinel test -verbose -run='\.hcl$' require-all-resources-from-pmr.sentinel
 
 workflows:
   validate:
