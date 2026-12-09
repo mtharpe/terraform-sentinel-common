@@ -1,0 +1,31 @@
+version: 2.1
+description: Run HashiCorp Sentinel policy test suites
+
+executors:
+  base:
+    docker:
+      - image: cimg/base:stable
+
+jobs:
+  sentinel-test:
+    executor: base
+    environment:
+      SENTINEL_VERSION: "0.26.2"
+    steps:
+      - checkout
+      - run:
+          name: Install HashiCorp Sentinel CLI
+          command: |
+            set -euo pipefail
+            curl -fsSL "https://releases.hashicorp.com/sentinel/${SENTINEL_VERSION}/sentinel_${SENTINEL_VERSION}_linux_amd64.zip" -o /tmp/sentinel.zip
+            sudo unzip -qo /tmp/sentinel.zip -d /usr/local/bin
+            rm -f /tmp/sentinel.zip
+            sentinel version
+      - run:
+          name: Run Sentinel policy unit tests
+          command: sentinel test -verbose
+
+workflows:
+  validate:
+    jobs:
+      - sentinel-test
